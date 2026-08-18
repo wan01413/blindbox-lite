@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>心动盲盒</title>
+<style>
+:root{
+  --bg:#14141f;
+  --panel:#1f1f2e;
+  --panel2:#262638;
+  --line:#33334a;
+  --text:#e7e7f0;
+  --muted:#8a8aa3;
+  --accent:#ff5c8a;
+  --clover:#4ade80;
+  --C:#9ca3af;
+  --B:#60a5fa;
+  --A:#c084fc;
+  --S:#fbbf24;
+  --photo:#fb7185;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:none;
+}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;}
+button:active{transform:scale(.97);}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+
+#app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ---------- 顶部 ---------- */
+.header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(20,20,31,.9);backdrop-filter:blur(8px);
+  padding:12px 16px 10px;border-bottom:1px solid var(--line);
+}
+.title-row{display:flex;align-items:center;justify-content:space-between;}
+.title-row h1{font-size:20px;margin:0;font-weight:700;}
+.title-row h1 .heart{color:var(--accent);}
+.reset{background:transparent;color:var(--muted);font-size:13px;padding:6px 10px;}
+.reset:active{color:var(--accent);}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.chip{
+  background:var(--panel2);border:1px solid var(--line);border-radius:999px;
+  padding:3px 10px;font-size:13px;color:var(--text);white-space:nowrap;
+}
+.chip b{font-weight:700;}
+.chip.c b{color:var(--C);} .chip.b b{color:var(--B);}
+.chip.a b{color:var(--A);} .chip.s b{color:var(--S);}
+
+/* ---------- 内容 ---------- */
+.content{flex:1;padding:14px 16px 84px;}
+.view.hidden{display:none;}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:16px;margin-bottom:12px;
+}
+.sub{font-size:13px;color:var(--muted);margin-bottom:12px;}
+
+/* 抽盲盒 */
+.draw-card{text-align:center;}
+.draw-count{font-size:16px;color:var(--muted);margin-bottom:16px;}
+.draw-count .big{font-size:40px;font-weight:800;color:var(--text);display:block;margin:2px 0;}
+.draw-btn{
+  width:100%;padding:16px;font-size:18px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,var(--accent),#ff7ba3);
+  box-shadow:0 6px 20px rgba(255,92,138,.35);
+}
+.draw-result{min-height:26px;margin:16px 0 6px;font-size:16px;font-weight:600;}
+.odds{font-size:11px;color:var(--muted);line-height:1.6;}
+
+/* 兑换 */
+.ticket-line{font-size:15px;margin-bottom:12px;font-weight:600;}
+.c{color:var(--C);} .b{color:var(--B);} .a{color:var(--A);} .s{color:var(--S);}
+.ex-list{display:flex;flex-direction:column;gap:8px;}
+.ex-row{
+  display:flex;align-items:center;gap:8px;width:100%;
+  background:var(--panel2);border:1px solid var(--line);
+  padding:11px 12px;font-size:15px;color:var(--text);text-align:left;
+}
+.ex-row.disabled{opacity:.5;}
+.ex-cost{font-weight:700;min-width:52px;}
+.ex-arrow{color:var(--muted);}
+.ex-reward{flex:1;}
+.ex-have{color:var(--muted);font-size:12px;}
+
+/* 收藏 */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:4px;}
+.pcell{
+  background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:10px 4px;text-align:center;min-height:66px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--muted);
+}
+.pcell .pic{font-size:22px;line-height:1;}
+.pcell .pic.dim{color:var(--line);}
+.pcell .pnum{font-size:11px;}
+.pcell.got{background:linear-gradient(160deg,#2b2b40,#35212e);border-color:var(--accent);color:var(--text);}
+.card-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);}
+.card-row:first-of-type{border-top:none;}
+.card-info{flex:1;}
+.card-name{font-size:15px;font-weight:700;}
+.card-desc{font-size:12px;color:var(--muted);}
+.use-btn{background:var(--accent);color:#fff;padding:9px 14px;font-size:14px;font-weight:600;flex-shrink:0;}
+
+/* ---------- 底部导航 ---------- */
+.nav{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:0;
+  width:100%;max-width:520px;display:flex;
+  background:rgba(20,20,31,.95);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);
+}
+.nav-btn{
+  flex:1;background:transparent;color:var(--muted);
+  padding:14px 0;font-size:15px;font-weight:600;border-radius:0;
+}
+.nav-btn.active{color:var(--accent);}
+
+/* ---------- 提示 ---------- */
+.toast{
+  position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-8px);
+  background:#2b2b40;color:var(--text);border:1px solid var(--line);
+  padding:10px 18px;border-radius:12px;font-size:14px;max-width:86%;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+  box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:50;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ---------- 弹窗 ---------- */
+.modal-mask{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;
+}
+.modal-mask.open{opacity:1;pointer-events:auto;}
+.modal{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:20px;width:100%;max-width:400px;max-height:80vh;overflow-y:auto;
+}
+.modal h2{margin:0 0 8px;font-size:18px;}
+.modal p{color:var(--muted);font-size:14px;margin:0 0 14px;}
+.modal-btn{
+  display:block;width:100%;background:var(--panel2);color:var(--text);
+  border:1px solid var(--line);padding:12px;margin-bottom:8px;font-size:15px;text-align:left;
+}
+.modal-btn.danger{color:#ff7b7b;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="header">
+    <div class="title-row">
+      <h1>心动盲盒<span class="heart">💗</span></h1>
+      <button class="reset" onclick="onReset()">重置存档</button>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <main class="content">
+    <section class="view" id="view-draw"></section>
+    <section class="view hidden" id="view-exchange"></section>
+    <section class="view hidden" id="view-collection"></section>
+  </main>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-view="draw">抽盲盒</button>
+    <button class="nav-btn" data-view="exchange">兑换</button>
+    <button class="nav-btn" data-view="collection">收藏</button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-mask" id="modal-mask">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+// =============================================================================
+// 规则真源：与 Godot 版 scripts/game_state.gd 保持一致
+// 只保留「抽盲盒 + 兑换 + 收藏」，去掉保险柜 / 小偷 / 兑换码 / 男友发放 / 每日盲盒
+// =============================================================================
+
+// ---- 常量：抽取概率（四叶草 / C / B / 照片 / A / S，p 合计 = 1.0） ----
+const RARITY = [
+  { id: "clover", name: "幸运四叶草", p: 0.38, kind: "clover" },
+  { id: "C",      name: "C级奖励券",  p: 0.30, kind: "ticket" },
+  { id: "B",      name: "B级奖励券",  p: 0.13, kind: "ticket" },
+  { id: "photo",  name: "合照",       p: 0.13, kind: "photo"  },
+  { id: "A",      name: "A级奖励券",  p: 0.05, kind: "ticket" },
+  { id: "S",      name: "S级奖励券",  p: 0.01, kind: "ticket" },
+];
+
+// ---- 常量：兑换表（奖励券 → 奖品；已下线「保险柜升2级」） ----
+const EXCHANGE = [
+  { tier: "C", cost: 3,  reward: "box",    label: "盲盒 ×1" },
+  { tier: "B", cost: 1,  reward: "box",    label: "盲盒 ×1" },
+  { tier: "B", cost: 5,  reward: "stand",  label: "展台 ×1" },
+  { tier: "A", cost: 1,  reward: "stand",  label: "展台 ×1" },
+  { tier: "B", cost: 10, reward: "idea",   label: "想法卡 ×1" },
+  { tier: "A", cost: 3,  reward: "idea",   label: "想法卡 ×1" },
+  { tier: "A", cost: 5,  reward: "clock",  label: "钟表 ×1" },
+  { tier: "S", cost: 1,  reward: "idea",   label: "想法卡 ×1" },
+  { tier: "S", cost: 2,  reward: "action", label: "行动卡 ×1" },
+];
+
+const CARDS = {
+  "想法卡": "可以强行让韩政宇服从一次你的意愿",
+  "行动卡": "可以强制让韩政宇做一件你想要他做的事",
+  "钟表":   "占用韩政宇的时间，无论是白天还是晚上",
+};
+const CARD_CODES = { "想法卡": "IDEA", "行动卡": "ACT", "钟表": "CLOCK" };
+
+const MAX_PHOTOS = 17;
+const MAX_STANDS = 17;
+const TICKET_TIERS = ["C", "B", "A", "S"];
+const SAVE_KEY = "blindbox_lite_save_v1";
+
+// ---- 玩家状态 ----
+let state = {};
+let lastDraw = null;      // { text, color }，最近一次抽盲盒结果
+let pendingPhotoId = null; // 展台满时待处理的新照片 id
+
+// =============================================================================
+// 存档 / 读档（localStorage）
+// =============================================================================
+function defaultState() {
+  return {
+    boxes: 2,
+    tickets: { C: 0, B: 0, A: 0, S: 0 },
+    standPhotos: [],   // 已收集的照片 id（1..17），每张占一个展台
+    stands: 5,          // 已解锁展台数（上限 17）
+    cards: { "想法卡": 0, "行动卡": 0, "钟表": 0 },
+    cloverTotal: 0,     // 累计抽到的四叶草（抽到即消失，仅计数）
+    lastDaily: "",      // 最近一次打开日期（用于每日 +2）
+  };
+}
+
+function load() {
+  state = defaultState();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    state.boxes = Number(d.boxes) || 2;
+    state.stands = Number(d.stands) || 5;
+    state.cloverTotal = Number(d.cloverTotal) || 0;
+    state.lastDaily = String(d.lastDaily || "");
+    state.tickets = Object.assign({ C: 0, B: 0, A: 0, S: 0 }, d.tickets);
+    state.cards = Object.assign({ "想法卡": 0, "行动卡": 0, "钟表": 0 }, d.cards);
+    state.standPhotos = Array.isArray(d.standPhotos) ? d.standPhotos.map(Number) : [];
+  } catch (e) { /* 存档损坏则用默认值 */ }
+}
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+// ---- 每日：跨天自动 +2 盲盒（没有小偷） ----
+function dailyTick() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.lastDaily && state.lastDaily !== today) {
+    state.boxes += 2;
+    toast("新的一天，盲盒 +2");
+  }
+  state.lastDaily = today;
+  save();
+}
+
+// =============================================================================
+// 抽盲盒
+// =============================================================================
+function drawBox() {
+  if (state.boxes <= 0) { toast("盲盒用完了！"); return; }
+  state.boxes -= 1;
+
+  const r = Math.random();
+  let acc = 0, chosen = RARITY[RARITY.length - 1];
+  for (const it of RARITY) { acc += it.p; if (r < acc) { chosen = it; break; } }
+
+  if (chosen.kind === "clover") {
+    state.cloverTotal += 1;
+    setDrawResult("🍀 幸运四叶草（累计 " + state.cloverTotal + "）", "var(--clover)");
+  } else if (chosen.kind === "ticket") {
+    state.tickets[chosen.id] += 1;
+    setDrawResult("获得 " + chosen.name, tierColor(chosen.id));
+  } else if (chosen.kind === "photo") {
+    const remaining = uncollectedPhotos();
+    if (remaining.length === 0) {
+      setDrawResult("谢谢惠顾（照片已集齐）", "var(--muted)");
+    } else {
+      const id = remaining[Math.floor(Math.random() * remaining.length)];
+      if (state.standPhotos.length >= state.stands) {
+        // 展台满了：交给玩家选「换下旧的」或「丢回新的」，暂不存档
+        pendingPhotoId = id;
+        showPhotoFull(id);
+        return;
+      }
+      state.standPhotos.push(id);
+      setDrawResult("获得合照 #" + String(id).padStart(2, "0"), "var(--photo)");
+    }
+  }
+  save();
+  render();
+}
+
+// 展台满时的选择
+function showPhotoFull(id) {
+  const opts = state.standPhotos.map((pid, idx) =>
+    '<button class="modal-btn" onclick="photoReplace(' + idx + ')">换下 #' +
+    String(pid).padStart(2, "0") + '（旧照丢回奖池）</button>'
+  ).join("");
+  showModal(
+    '<h2>展台满了！</h2>' +
+    '<p>新合照 #' + String(id).padStart(2, "0") + ' 没地方放了。选一张旧的换下，或丢掉新照片：</p>' +
+    opts +
+    '<button class="modal-btn danger" onclick="photoDiscard()">丢回新的（不要这张）</button>'
+  );
+}
+
+function photoReplace(idx) {
+  if (pendingPhotoId == null) return;
+  state.standPhotos[idx] = pendingPhotoId;
+  pendingPhotoId = null;
+  closeModal(); save(); render();
+}
+
+function photoDiscard() {
+  pendingPhotoId = null;
+  closeModal(); save(); render();
+}
+
+function uncollectedPhotos() {
+  const out = [];
+  for (let i = 1; i <= MAX_PHOTOS; i++) if (!state.standPhotos.includes(i)) out.push(i);
+  return out;
+}
+
+// =============================================================================
+// 兑换
+// =============================================================================
+function exchange(i) {
+  const recipe = EXCHANGE[i];
+  const tier = recipe.tier, cost = recipe.cost, reward = recipe.reward;
+  if ((state.tickets[tier] || 0) < cost) { toast(tier + " 券不够"); return; }
+  if (reward === "stand" && state.stands >= MAX_STANDS) { toast("展台已达上限（" + MAX_STANDS + "）"); return; }
+
+  state.tickets[tier] -= cost;
+  let msg = "";
+  if (reward === "box")    { state.boxes += 1;            msg = "盲盒 +1"; }
+  else if (reward === "stand") { state.stands += 1;       msg = "展台 +1（现有 " + state.stands + " 个）"; }
+  else if (reward === "idea")   { state.cards["想法卡"] += 1; msg = "获得「想法卡」"; }
+  else if (reward === "clock")  { state.cards["钟表"] += 1;   msg = "获得「钟表」"; }
+  else if (reward === "action") { state.cards["行动卡"] += 1; msg = "获得「行动卡」"; }
+
+  save(); render();
+  toast(msg);
+}
+
+// =============================================================================
+// 特殊卡：发链接（消耗 1 张，生成口令复制到剪贴板）
+// =============================================================================
+function useCard(card) {
+  if ((state.cards[card] || 0) <= 0) { toast("「" + card + "」已经用完啦"); return; }
+  state.cards[card] -= 1;
+  const token = djb2(card + ":" + Date.now());
+  const link = "心动盲盒://男友令/" + (CARD_CODES[card] || "CARD") + "/" + token;
+  copyText(link);
+  save(); render();
+  toast("「" + card + "」已消耗，口令已复制，去发给韩政宇吧～");
+}
+
+// 与旧版一致的 djb2（返回 8 位大写十六进制）
+function djb2(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(16).toUpperCase().padStart(8, "0");
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+// =============================================================================
+// 渲染
+// =============================================================================
+function tierColor(t) {
+  return { C: "var(--C)", B: "var(--B)", A: "var(--A)", S: "var(--S)" }[t] || "var(--text)";
+}
+function setDrawResult(text, color) { lastDraw = { text: text, color: color }; }
+
+function render() {
+  renderStats();
+  renderDraw();
+  renderExchange();
+  renderCollection();
+}
+
+function renderStats() {
+  const s = state;
+  document.getElementById("stats").innerHTML =
+    '<span class="chip">📦 盲盒 <b>' + s.boxes + '</b></span>' +
+    '<span class="chip c">C <b>' + s.tickets.C + '</b></span>' +
+    '<span class="chip b">B <b>' + s.tickets.B + '</b></span>' +
+    '<span class="chip a">A <b>' + s.tickets.A + '</b></span>' +
+    '<span class="chip s">S <b>' + s.tickets.S + '</b></span>' +
+    '<span class="chip">📷 展台 <b>' + s.standPhotos.length + '/' + s.stands + '</b></span>' +
+    '<span class="chip">🍀 <b>' + s.cloverTotal + '</b></span>';
+}
+
+function renderDraw() {
+  const disabled = state.boxes <= 0;
+  const res = lastDraw
+    ? '<div class="draw-result" style="color:' + lastDraw.color + '">' + lastDraw.text + '</div>'
+    : '<div class="draw-result" style="color:var(--muted)">点击按钮抽盲盒</div>';
+  document.getElementById("view-draw").innerHTML =
+    '<div class="card draw-card">' +
+      '<div class="draw-count">剩余盲盒<span class="big">' + state.boxes + '</span>个</div>' +
+      '<button class="draw-btn" ' + (disabled ? "disabled" : "") + ' onclick="drawBox()">' +
+        (disabled ? "盲盒用完了" : "抽一次") + '</button>' +
+      res +
+      '<div class="odds">概率：🍀四叶草 38% ｜ C 30% ｜ B 13% ｜ 📷合照 13% ｜ A 5% ｜ S 1%<br>四叶草抽到即消失（像谢谢惠顾），只累计计数</div>' +
+    '</div>';
+}
+
+function renderExchange() {
+  const s = state;
+  const rows = EXCHANGE.map((r, i) => {
+    const have = s.tickets[r.tier] || 0;
+    const can = have >= r.cost;
+    return '<button class="ex-row' + (can ? "" : " disabled") + '" ' + (can ? "" : "disabled") +
+      ' onclick="exchange(' + i + ')">' +
+      '<span class="ex-cost" style="color:' + tierColor(r.tier) + '">' + r.tier + '券 ×' + r.cost + '</span>' +
+      '<span class="ex-arrow">→</span>' +
+      '<span class="ex-reward">' + r.label + '</span>' +
+      '<span class="ex-have">有 ' + have + '</span>' +
+      '</button>';
+  }).join("");
+
+  document.getElementById("view-exchange").innerHTML =
+    '<div class="card">' +
+      '<div class="ticket-line">当前券：' +
+        '<span class="c">C ' + s.tickets.C + '</span> · ' +
+        '<span class="b">B ' + s.tickets.B + '</span> · ' +
+        '<span class="a">A ' + s.tickets.A + '</span> · ' +
+        '<span class="s">S ' + s.tickets.S + '</span></div>' +
+      '<div class="ex-list">' + rows + '</div>' +
+    '</div>';
+}
+
+function renderCollection() {
+  const s = state;
+  let cells = "";
+  for (let i = 1; i <= MAX_PHOTOS; i++) {
+    const got = s.standPhotos.includes(i);
+    cells += '<div class="pcell' + (got ? " got" : "") + '">' +
+      (got ? '<span class="pic">📷</span>' : '<span class="pic dim">·</span>') +
+      '<span class="pnum">#' + String(i).padStart(2, "0") + (got ? " ✓" : "") + '</span>' +
+      '</div>';
+  }
+
+  const cardRows = Object.keys(CARDS).map(n =>
+    '<div class="card-row">' +
+      '<div class="card-info">' +
+        '<div class="card-name">' + n + ' × ' + s.cards[n] + '</div>' +
+        '<div class="card-desc">' + CARDS[n] + '</div>' +
+      '</div>' +
+      '<button class="use-btn' + (s.cards[n] ? "" : " disabled") + '" ' + (s.cards[n] ? "" : "disabled") +
+      ' onclick="useCard(\'' + n + '\')">发链接</button>' +
+    '</div>'
+  ).join("");
+
+  document.getElementById("view-collection").innerHTML =
+    '<div class="card">' +
+      '<div class="sub">展台 ' + s.standPhotos.length + '/' + s.stands +
+        ' · 已收集照片 ' + s.standPhotos.length + '/17 · 🍀 四叶草累计 ' + s.cloverTotal + '</div>' +
+      '<div class="grid">' + cells + '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="sub">特殊卡（消耗品，靠社交软件发链接给韩政宇）</div>' +
+      cardRows +
+    '</div>';
+}
+
+// =============================================================================
+// UI：tab 切换 / toast / 弹窗 / 重置
+// =============================================================================
+function switchView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.add("hidden"));
+  document.getElementById("view-" + name).classList.remove("hidden");
+  document.querySelectorAll(".nav-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.view === name));
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function showModal(html) {
+  document.getElementById("modal").innerHTML = html;
+  document.getElementById("modal-mask").classList.add("open");
+}
+function closeModal() {
+  document.getElementById("modal-mask").classList.remove("open");
+}
+
+function onReset() {
+  if (confirm("确定清空存档、重新开始？")) {
+    localStorage.removeItem(SAVE_KEY);
+    load();
+    dailyTick();
+    lastDraw = null;
+    render();
+    toast("已重置");
+  }
+}
+
+// ---- 初始化 ----
+document.querySelectorAll(".nav-btn").forEach(btn =>
+  btn.addEventListener("click", () => switchView(btn.dataset.view)));
+
+load();
+dailyTick();
+switchView("draw");
+render();
+</script>
+</body>
+</html>
